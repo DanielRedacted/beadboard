@@ -2,12 +2,25 @@
 // A design carries its own copy of the palette; the medium's saved palette (palettes/<medium>.json)
 // gets every add/edit/delete/use-toggle too, so new designs start with Jess's colors.
 // The selected "color" can be -1 = Empty: the pencil erases and the fill bucket clears with it.
+// On the home screen app.design is a stand-in { medium, palette, cells: [] } with no id, so the same
+// dialog edits a medium's saved palette directly.
 import { counts, parseColor, rgbToHex, averageBox, removeColor } from './core.js';
 import * as store from './store.js';
 import { imageFromUrl, loadImageFile } from './photo.js';
+import { cellStyle } from './render.js';
 
 const $ = s => document.querySelector(s);
 const same = (a, b) => a.hex === b.hex && a.name === b.name;
+
+// One color button. Its container's data-style (see cellStyle) makes it look like the medium's piece.
+export function swatch(p, selected) {
+  const b = document.createElement('button');
+  b.className = 'swatch' + (selected ? ' selected' : '') + (p.use === false ? ' off' : '');
+  b.style.setProperty('--c', p.hex);
+  b.title = `${p.name} ${p.hex}` + (p.use === false ? ' (skipped for images)' : '');
+  b.setAttribute('aria-label', p.name);
+  return b;
+}
 
 export function initPalette(app) {
   const list = $('#swatches'), dlg = $('#color-dlg'), form = $('#color-form');
@@ -19,6 +32,7 @@ export function initPalette(app) {
     const d = app.design;
     list.innerHTML = '';
     if (!d) return;
+    list.dataset.style = cellStyle(d);
     const used = counts(d.cells), placing = app.placing;
     if (!placing) {
       const e = document.createElement('button');
@@ -29,18 +43,14 @@ export function initPalette(app) {
       list.append(e);
     }
     d.palette.forEach((p, i) => {
-      const b = document.createElement('button');
-      b.className = 'swatch' + (!placing && i === app.color ? ' selected' : '') + (p.use === false ? ' off' : '');
-      b.style.setProperty('--c', p.hex);
-      b.title = `${p.name} ${p.hex}` + (p.use === false ? ' (skipped for photos)' : '');
-      b.setAttribute('aria-label', p.name);
+      const b = swatch(p, !placing && i === app.color);
       if (used.get(i)) b.dataset.count = used.get(i);
       b.onclick = () => (app.placing ? toggleUse(i) : app.setColor(i));
       b.ondblclick = () => !app.placing && open(i);
       list.append(b);
     });
     const cur = d.palette[app.color];
-    $('#color-info').textContent = placing ? 'Tap colors to include or skip them for this photo.'
+    $('#color-info').textContent = placing ? 'Tap colors to include or skip them for this image.'
       : app.color === -1 ? 'Empty (erases)' : cur ? `${cur.name} · ${cur.hex}` : 'No colors yet';
     $('#btn-edit-color').disabled = !cur || placing;
     $('#btn-highlight').classList.toggle('on', !!app.highlightOn);
@@ -83,6 +93,7 @@ export function initPalette(app) {
     const p = d.palette[i];
     $('#color-title').textContent = p ? 'Edit color' : 'Add color';
     form.classList.toggle('editing', !!p);
+    form.classList.toggle('no-design', !d.id); // editing a medium's saved palette from the home screen
     nameIn.value = p ? p.name : '';
     text.value = p ? p.hex : '';
     text.setCustomValidity('');
@@ -149,7 +160,7 @@ export function initPalette(app) {
       delete old.use;
       Object.assign(old, entry);
     } else {
-      if (d.palette.some(x => x.hex === hex) && !(await store.ask(`This design already has a color with ${hex}. Add it anyway?`))) return;
+      if (d.palette.some(x => x.hex === hex) && !(await store.ask(`There is already a color with ${hex} here. Add it anyway?`))) return;
       d.palette.push(entry);
       await syncMedium(s => { if (!s.some(x => x.hex === hex)) s.push({ ...entry }); });
       app.setColor(d.palette.length - 1);
@@ -166,22 +177,29 @@ export function initPalette(app) {
     app.clearColor(editing);
   };
 
-  $('#color-delete').onclick = async () => {
-    const d = app.design, p = d.palette[editing], n = counts(d.cells).get(editing);
+  async function remove(i) {
+    const d = app.design, p = d.palette[i], n = counts(d.cells).get(i);
     if (n) return store.tell(`"${p.name}" is used ${n} times in this design. Use "Remove from design" first.`);
-    if (!(await store.ask(`Delete "${p.name}" from this design and from the ${d.medium} palette?`))) return;
-    d.palette.splice(editing, 1);
-    removeColor(d.cells, editing);
+    const twins = Object.values(d.stash || {}).filter(e => e.medium === d.medium); // LEGO plates and tiles share one palette
+    const m = twins.reduce((k, e) => k + (counts(e.cells).get(i) || 0), 0);
+    if (m) return store.tell(`"${p.name}" is used ${m} times in this design's other LEGO version. Switch to it and remove the color there first.`);
+    const msg = d.id ? `Delete "${p.name}" from this design and from the ${d.medium} palette?` : `Delete "${p.name}" from the ${d.medium} palette? Existing designs keep their own copy.`;
+    if (!(await store.ask(msg))) return;
+    d.palette.splice(i, 1);
+    removeColor(d.cells, i);
+    twins.forEach(e => removeColor(e.cells, i));
+    if (d.entry) removeColor(d.entry, i); // app.js: the bottom layer as it was when this type was opened
     app.resetHistory(); // note: undo snapshots hold old indices; dropping history beats remapping them
     await syncMedium(s => { const k = s.findIndex(x => same(x, p)); if (k >= 0) s.splice(k, 1); });
     app.setColor(Math.min(app.color, d.palette.length - 1));
     dlg.close();
     app.changed();
-  };
+  }
+  $('#color-delete').onclick = () => remove(editing);
   $('#color-cancel').onclick = () => dlg.close();
   $('#btn-add-color').onclick = () => open(-1);
   $('#btn-edit-color').onclick = () => app.design?.palette[app.color] && open(app.color);
   $('#btn-highlight').onclick = () => app.toggleHighlight();
 
-  return { render, open, clearPickImage: () => { pickImg = null; } };
+  return { render, open, remove, toggleUse, clearPickImage: () => { pickImg = null; } };
 }

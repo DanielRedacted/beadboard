@@ -1,4 +1,4 @@
-// Photo -> per-cell color samples. The photo transform t = { x, y, scale } is in grid units
+// Photo -> per-cell color samples. The photo transform t = { x, y, scale, flip, rot } is in grid units
 // (top-left corner of the image, grid units per image pixel).
 import { averageBox } from './core.js';
 import { geom } from './render.js';
@@ -23,8 +23,8 @@ const readAsDataUrl = file => new Promise((res, rej) => {
 export async function loadImageFile(file) {
   let src;
   try { src = await imageFromUrl(await readAsDataUrl(file)); } catch (e) {
-    // Windows' webview can't decode iPhone HEIC photos (macOS can).
-    if (/\.hei[cf]$/i.test(file.name || '')) throw new Error('This is an iPhone HEIC photo. Export it as JPEG (in Photos: File > Export) and import that instead.');
+    // Windows' webview can't decode iPhone HEIC photos (macOS can), so the advice has to work on Windows.
+    if (/\.hei[cf]$/i.test(file.name || '')) throw new Error("Beadboard can't read iPhone HEIC photos on this computer. Save a JPEG copy (open the photo, then choose Save as or Export) and upload that instead.");
     throw e;
   }
   const k = Math.min(1, MAX_PX / Math.max(src.width, src.height));
@@ -36,14 +36,14 @@ export async function loadImageFile(file) {
   return { img: await imageFromUrl(dataUrl), dataUrl };
 }
 
-// Draw the placed photo in grid units (k = pixels per grid unit). t.flip mirrors it left-right.
+// Draw the placed photo in grid units (k = pixels per grid unit). (t.x, t.y) is where the image's top-left corner
+// sits; t.rot turns it clockwise in quarter turns around that corner; t.flip mirrors it left-right in place.
 export function drawPhoto(ctx, img, t, k = 1) {
-  const w = img.width * t.scale * k, h = img.height * t.scale * k;
-  if (!t.flip) return ctx.drawImage(img, t.x * k, t.y * k, w, h);
   ctx.save();
-  ctx.translate(t.x * k + w, t.y * k);
-  ctx.scale(-1, 1);
-  ctx.drawImage(img, 0, 0, w, h);
+  ctx.translate(t.x * k, t.y * k);
+  ctx.rotate(((t.rot || 0) * Math.PI) / 2);
+  ctx.scale(t.scale * k * (t.flip ? -1 : 1), t.scale * k);
+  ctx.drawImage(img, t.flip ? -img.width : 0, 0);
   ctx.restore();
 }
 

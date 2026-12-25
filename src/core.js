@@ -5,7 +5,7 @@
 export const MAX_SIDE = 128;
 export const MAX_LAYERS = 8;
 
-// Only LEGO plates stack; tiles, round tiles and beads are one unit per cell.
+// Only LEGO plates stack; tiles and beads are one unit per cell.
 export const stackable = d => d.medium === 'lego' && (d.part || 'plate') === 'plate';
 export const layersFor = d => (stackable(d) ? MAX_LAYERS : 1);
 
@@ -105,10 +105,18 @@ export function slideUnder(cells, grid) {
   return true;
 }
 
-// Other media: the photo replaces everything.
-export function overwrite(cells, grid) {
-  cells.forEach((row, r) => row.forEach((s, c) => { if (s) row[c] = grid[r][c] >= 0 ? [grid[r][c]] : []; }));
+// Replace the bottom piece of every cell with grid's color (-1 = none). On one-layer media that replaces everything.
+// A bottom piece with pieces standing on it stays when grid has none there, so stacks never float.
+export function setBase(cells, grid) {
+  each(cells, (s, r, c) => {
+    const g = grid[r]?.[c];
+    if (g == null) return;
+    if (g >= 0) { if (s.length) s[0] = g; else s.push(g); } else if (s.length === 1) s.pop();
+  });
 }
+
+// Bottom layer as RGBA samples (see quantize), so it can be mapped onto another palette's closest colors.
+export const baseSamples = (cells, palette) => cells.map(row => row.map(s => s && (s.length && palette[s[0]] ? [...hexToRgb(palette[s[0]].hex), 255] : [0, 0, 0, 0])));
 
 // Remove an (unused) palette color and shift higher indices down.
 export function removeColor(cells, i) {
@@ -122,20 +130,34 @@ function boardCenter(b, lattice) {
   return { x: x / n, y: y / n };
 }
 
-// New board keeps the old content centred. On bond lattices an odd row shift must pair with a half-cell x shift.
-export function resize(cells, oldB, newB, lattice) {
+// How far resize() moves the content: dr rows down, dx cells right.
+// On bond lattices an odd row shift must pair with a half-cell x shift.
+export function resizeShift(oldB, newB, lattice) {
   const o = boardCenter(oldB, lattice), nc = boardCenter(newB, lattice);
   // Ties round away from zero on both sides so grow-then-shrink returns the original.
   const sgn = t => (t < 0 ? -1 : 1), round = t => sgn(t) * Math.round(Math.abs(t));
   const dr = round(nc.y - o.y);
   const flip = lattice === 'bond' && dr % 2 !== 0;
-  const t = nc.x - o.x, dx = flip ? sgn(t) * (Math.floor(Math.abs(t)) + 0.5) : round(t);
+  const t = nc.x - o.x;
+  return { dr, dx: flip ? sgn(t) * (Math.floor(Math.abs(t)) + 0.5) : round(t) };
+}
+
+// New board keeps the old content centred.
+export function resize(cells, oldB, newB, lattice) {
+  const { dr, dx } = resizeShift(oldB, newB, lattice);
   return emptyCells(newB).map((row, r) => row.map((s, c) => {
     if (!s) return null;
     const r0 = r - dr, c0 = c + rowOffset(lattice, r) - dx - rowOffset(lattice, r0);
     const old = cells[r0]?.[c0];
     return old ? old.slice() : [];
   }));
+}
+
+// Quarter turn clockwise. Rectangular straight-row boards only: offset rows and hexagons have no 90° symmetry.
+// A grid point (x, y) lands on (h - y, x).
+export function rotate(cells, board) {
+  const { w, h } = board;
+  return { board: { shape: 'rect', w: h, h: w }, cells: Array.from({ length: w }, (_, r) => Array.from({ length: h }, (_, c) => cells[h - 1 - c][r])) };
 }
 
 export function counts(cells, layer = null) {
@@ -233,6 +255,13 @@ export function quantize(samples, palette, dither = false) {
 // Guards the renderer against hand-edited or corrupt files; it does not enforce UI policy.
 export function validateDesign(d, media, parts) {
   if (!d || typeof d !== 'object') return 'not a design';
+  if (d.kind === 'bracelet') {
+    if (!(Number.isFinite(d.wristMm) && d.wristMm > 0 && d.wristMm <= 1000)) return 'bad wrist size';
+    if (!FITS.includes(d.fit)) return 'bad fit';
+    if (!Array.isArray(d.beads) || d.beads.length > MAX_BEADS) return 'bad bead list';
+    return d.beads.every(validBead) ? null : 'bad bead';
+  }
+  if (d.kind != null) return `unknown design type "${d.kind}"`;
   if (!media.includes(d.medium)) return `unknown medium "${d.medium}"`;
   if (d.medium === 'lego' && d.part != null && !parts.includes(d.part)) return `unknown LEGO part "${d.part}"`;
   const b = d.board, int = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
@@ -253,4 +282,42 @@ export function validateDesign(d, media, parts) {
     }
   }
   return null;
+}
+
+// --- bracelets ---
+// Lengths are mm. Beads are spheres { mm, hex, hex2?, mix?, name? } threaded through their centres, so the loop
+// the string makes is π × bead diameter longer than the space left inside it for the wrist.
+// Mixed sizes use the length-weighted mean diameter.
+export const MAX_BEADS = 500;
+export const FITS = ['snug', 'regular', 'loose'];
+export const MIXES = ['marble', 'blend'];
+const HEX = /^#[0-9a-f]{6}$/i;
+export const validBead = b => !!b && typeof b === 'object' && Number.isFinite(b.mm) && b.mm > 0 && b.mm <= 50 && HEX.test(b.hex)
+  && (b.hex2 == null || (HEX.test(b.hex2) && MIXES.includes(b.mix))) && (b.name == null || typeof b.name === 'string');
+
+export const strandLength = beads => beads.reduce((a, b) => a + b.mm, 0);
+const meanMm = beads => { const s = strandLength(beads); return s ? beads.reduce((a, b) => a + b.mm * b.mm, 0) / s : 0; };
+// Room left for the wrist inside the closed loop.
+export const innerLength = beads => strandLength(beads) - Math.PI * meanMm(beads);
+// Beaded length that gives the wanted fit: wrist + fit allowance + what the beads' own thickness takes up.
+export const stringLength = (beads, wristMm, easeMm) => wristMm + easeMm + Math.PI * meanMm(beads);
+
+// How many more beads of size mm bring the inside of the loop closest to wrist + allowance. 0 if full or over.
+// ponytail: tries one bead at a time; fine up to MAX_BEADS.
+export function beadsToFit(beads, mm, wristMm, easeMm) {
+  const want = wristMm + easeMm, list = [...beads], off = () => Math.abs(innerLength(list) - want);
+  let best = 0, bestOff = list.length ? off() : Infinity;
+  for (let k = 1; list.length < MAX_BEADS && (list.length === 0 || innerLength(list) < want); k++) {
+    list.push({ mm });
+    const o = off();
+    if (o < bestOff) { best = k; bestOff = o; }
+  }
+  return best;
+}
+
+// A saved palette moved onto a new default set: the defaults in their order (keeping the saved copy's edits by name),
+// then hand-added colors, minus the retired ones. ponytail: matched by name, so a hand-added color named like a retired one goes too.
+export function retirePalette(saved, defaults, retired) {
+  const by = new Map(saved.map(p => [p.name, p])), def = new Set(defaults.map(p => p.name));
+  return [...defaults.map(p => by.get(p.name) || structuredClone(p)), ...saved.filter(p => !def.has(p.name) && !retired.includes(p.name))];
 }

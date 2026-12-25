@@ -1,6 +1,6 @@
 // In-app updates from GitHub Releases via the Tauri updater plugin. Does nothing in a plain browser.
 //
-// Flow: one check when the app opens (plus the manual "Check for updates" button / menu item)
+// Flow: one check when the app opens (plus the manual "Check for Updates…" menu item)
 // → a banner offers the update → "Update" downloads it in the background while the user keeps working
 // → on macOS it is also installed in the background (the running copy keeps working)
 // → a small "Restart" button appears in the header; restarting finishes the update.
@@ -113,12 +113,7 @@ export function initUpdater({ flush, tell }) {
   $('#notes-close').onclick = () => $('#notes-dlg').close();
   restartBtn.onclick = restart;
 
-  // Manual check lives in My Designs (and in the app menu), with the current version next to it.
-  if (T?.updater) {
-    $('#g-updates').hidden = false;
-    T.app.getVersion().then(v => { $('#g-version').textContent = `Version ${v}`; }).catch(() => {});
-    $('#g-check').onclick = () => check(false);
-    setTimeout(() => check(true), 3000); // once, when the app opens
-  }
+  // The manual check and the version number live in the OS menu only.
+  if (T?.updater) setTimeout(() => check(true), 3000); // once, when the app opens
   return { check };
 }

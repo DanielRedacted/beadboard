@@ -1,8 +1,9 @@
-// Persistence. In Tauri: app-data folder (designs/<id>.json + <id>.bak, palettes/<medium>.json).
+// Persistence. In Tauri: app-data folder (designs/<id>.json + <id>.bak, palettes/<medium>.json, images/<id>.json).
 // In a plain browser (dev/testing only): localStorage + downloads + hidden file inputs.
 const T = window.__TAURI__;
 const BASE = T && { baseDir: T.fs.BaseDirectory.AppData };
 export const native = !!T;
+const APP = /Mac/.test(navigator.platform || navigator.userAgent) ? '' : 'Beadboard'; // macOS names the app in its menu bar; elsewhere the title bar has to
 
 async function writeAtomic(path, text) {
   // Write-then-rename so a crash mid-save never leaves a half-written file.
@@ -15,7 +16,7 @@ async function readJson(path) {
 }
 
 let ready;
-const ensureDirs = () => (ready ||= Promise.all(['designs', 'palettes'].map(d => T.fs.mkdir(d, { ...BASE, recursive: true }))));
+const ensureDirs = () => (ready ||= Promise.all(['designs', 'palettes', 'images'].map(d => T.fs.mkdir(d, { ...BASE, recursive: true }))));
 
 // Raw design objects, newest first. If a .json is missing but its .bak exists (crash between writes), the .bak is used.
 // note: reads every design file to build the gallery; add an index file if it ever holds hundreds.
@@ -78,6 +79,28 @@ export async function savePalette(medium, palette) {
   await writeAtomic(`palettes/${medium}.json`, text);
 }
 
+// Uploaded images for the home screen's "My images" row: { id, name, dataUrl, addedAt }, newest first.
+// note: reads every image file; add an index of small thumbnails if the library ever holds hundreds.
+export async function listImages() {
+  if (!T) return Object.keys(localStorage).filter(k => k.startsWith('image:')).map(k => { try { return JSON.parse(localStorage[k]); } catch { return null; } }).filter(x => x?.dataUrl).sort((a, b) => b.addedAt - a.addedAt);
+  await ensureDirs();
+  const out = [];
+  for (const e of await T.fs.readDir('images', BASE)) if (e.name.endsWith('.json')) { const x = await readJson('images/' + e.name); if (x?.dataUrl) out.push(x); }
+  return out.sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0));
+}
+
+export async function saveImage(im) {
+  const text = JSON.stringify(im);
+  if (!T) return void (localStorage['image:' + im.id] = text);
+  await ensureDirs();
+  await writeAtomic(`images/${im.id}.json`, text);
+}
+
+export async function deleteImage(id) {
+  if (!T) return localStorage.removeItem('image:' + id);
+  await T.fs.remove(`images/${id}.json`, BASE).catch(() => {});
+}
+
 const KINDS = {
   image: { name: 'Images', ext: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'heic', 'heif'], input: '#photo-file' },
   design: { name: 'Beadboard design', ext: ['json'], input: '#import-file' },
@@ -129,10 +152,10 @@ export async function saveFiles(files, filterName, ext) {
   return true;
 }
 
-export const ask = async msg => (T ? T.dialog.ask(msg, { title: '', kind: 'warning' }) : confirm(msg));
-export const tell = async msg => (T ? T.dialog.message(msg, { title: '' }) : alert(msg));
+export const ask = async msg => (T ? T.dialog.ask(msg, { title: APP, kind: 'warning' }) : confirm(msg));
+export const tell = async msg => (T ? T.dialog.message(msg, { title: APP }) : alert(msg));
 export const printPage = () => (T ? T.core.invoke('print_page') : window.print());
-export const setTitle = t => (T ? T.window.getCurrentWindow().setTitle(t).catch(() => {}) : void (document.title = t));
+export const setTitle = t => (T ? T.window.getCurrentWindow().setTitle(t || APP).catch(() => {}) : void (document.title = t));
 
 // Flush pending saves before the window closes.
 export function onClose(fn) {

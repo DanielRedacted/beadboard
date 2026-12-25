@@ -30,6 +30,13 @@ export function hitTest(d, gx, gy) {
   return best;
 }
 
+// Match a CSS-sized canvas's backing store to the screen. Returns the device pixel ratio to scale drawing by.
+export function sizeCanvas(c) {
+  const dpr = devicePixelRatio || 1, w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr);
+  if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  return dpr;
+}
+
 export function fitView(g, W, H, pad = 24) {
   const s = Math.max(1, Math.min((W - 2 * pad) / g.w, (H - 2 * pad) / g.h));
   return { s, ox: (W - g.w * s) / 2, oy: (H - g.h * s) / 2 };
@@ -56,12 +63,20 @@ export function cellStyle(d, solid = false) {
 
 const circle = (path, x, y, r) => { path.moveTo(x + 0.5 + r, y + 0.5); path.arc(x + 0.5, y + 0.5, r, 0, 2 * Math.PI); };
 
-function shape(path, style, x, y) {
+// Pointy-top hexagon 1 wide: on offset rows (pitch √3/2) neighbours share edges with no gaps.
+function hexagon(path, x, y) {
+  const r = 1 / Math.sqrt(3);
+  for (let k = 0; k < 6; k++) { const a = (k * Math.PI) / 3 - Math.PI / 2; path[k ? 'lineTo' : 'moveTo'](x + 0.5 + r * Math.cos(a), y + 0.5 + r * Math.sin(a)); }
+  path.closePath();
+}
+// Fused beads fill their whole cell so neighbours touch: hexagons on offset rows (p < 1), rounded squares on straight rows.
+const fusedCell = (path, x, y, p) => (p < 1 ? hexagon(path, x, y) : path.roundRect(x, y, 1, 1, 0.22));
+
+function shape(path, style, x, y, p) {
   switch (style) {
     case 'ring': circle(path, x, y, 0.47); circle(path, x, y, 0.18); break; // raw Perler bead: tube with a hole
-    case 'ironed': path.roundRect(x + 0.04, y + 0.04, 0.92, 0.92, 0.22); circle(path, x, y, 0.08); break; // flattened, hole shrinks
-    case 'fused': path.roundRect(x + 0.04, y + 0.04, 0.92, 0.92, 0.22); break;
-    case 'round': circle(path, x, y, 0.47); break;
+    case 'ironed': fusedCell(path, x, y, p); circle(path, x, y, 0.08); break; // flattened, hole shrinks
+    case 'fused': fusedCell(path, x, y, p); break;
     case 'plate': case 'tile': path.roundRect(x + 0.03, y + 0.03, 0.94, 0.94, style === 'tile' ? 0.06 : 0.1); break;
     default: circle(path, x, y, 0.47); // dot (fuse bead, solid template bead)
   }
@@ -84,7 +99,7 @@ export function drawCells(ctx, d, { colorAt, theme, alpha = 1, empty = true, ran
       continue;
     }
     if (!byColor.has(i)) byColor.set(i, new Path2D());
-    shape(byColor.get(i), style, x, y);
+    shape(byColor.get(i), style, x, y, g.p);
     if (style === 'plate') { if (!studs.has(i)) studs.set(i, new Path2D()); circle(studs.get(i), x, y, 0.28); }
   }
   ctx.save();
@@ -94,12 +109,15 @@ export function drawCells(ctx, d, { colorAt, theme, alpha = 1, empty = true, ran
   if (lego) { ctx.strokeStyle = theme.peg; ctx.lineWidth = 0.05; ctx.stroke(pegStuds); }
   const edge = lego || style === 'fused' || style === 'ironed'; // flat pieces need an outline to read as separate pieces
   ctx.lineWidth = 0.04;
-  ctx.strokeStyle = 'rgba(0,0,0,.22)';
+  const bgL = luminance(theme.bg);
   for (const [i, path] of byColor) {
+    // A piece close to the background's brightness (white on a light window, black on a dark one) would vanish without an outline.
+    const near = Math.abs(luminance(d.palette[i].hex) - bgL) < 40;
+    ctx.strokeStyle = near && bgL < 128 ? 'rgba(255,255,255,.3)' : 'rgba(0,0,0,.22)';
     ctx.globalAlpha = alpha * (highlight == null || highlight === i ? 1 : 0.15);
     ctx.fillStyle = d.palette[i].hex;
     ctx.fill(path, 'evenodd');
-    if (edge) ctx.stroke(path);
+    if (edge || near) ctx.stroke(path);
     const sp = studs.get(i);
     if (sp) { ctx.fillStyle = mix(d.palette[i].hex, 1.12); ctx.fill(sp); ctx.stroke(sp); }
   }
