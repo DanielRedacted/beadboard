@@ -4,7 +4,7 @@ Guide for coding agents working on Beadboard. Read this first, then `graphify-ou
 
 ## What this is
 
-A Tauri v2 desktop app (macOS + Windows) for designing Perler, water-fuse bead and LEGO 1×1 mosaics, plus strung bead bracelets. The frontend is plain JavaScript ES modules in `src/` with no bundler and no framework. Rust (`src-tauri/`) only registers plugins and a print command. The user is non-technical, so UX and data safety matter more than cleverness.
+A Tauri v2 desktop app (macOS, Windows, and Linux x64 as a .deb for ChromeOS) for designing Perler, water-fuse bead and LEGO 1×1 mosaics, plus strung bead bracelets. The frontend is plain JavaScript ES modules in `src/` with no bundler and no framework. Rust (`src-tauri/`) only registers plugins and a print command. The user is non-technical, so UX and data safety matter more than cleverness.
 
 ## Use the code graph before reading files
 

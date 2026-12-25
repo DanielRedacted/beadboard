@@ -2,7 +2,7 @@
 
 Built and maintained as a gift for my sister. Don't tell her before Christmas.
 
-Desktop app for designing Perler / water-fuse bead and LEGO 1×1 mosaics: turn a photo into a buildable template, or draw freehand. It also plans strung bead bracelets. Runs on macOS and Windows, and updates itself.
+Desktop app for designing Perler / water-fuse bead and LEGO 1×1 mosaics: turn a photo into a buildable template, or draw freehand. It also plans strung bead bracelets. Runs on macOS, Windows and ChromeOS (Linux .deb), and updates itself.
 
 ## Download
 
@@ -42,7 +42,7 @@ npm run build
 npm run release -- 0.3.1 "Fixed the round tile preview"
 ```
 
-This sets the version everywhere, commits, tags `v0.3.1` and pushes. GitHub Actions builds the Mac and Windows installers, publishes the release (the notes appear in the app as "What's new"), and installed copies offer the update on their next check.
+This sets the version everywhere, commits, tags `v0.3.1` and pushes. GitHub Actions builds the Mac, Windows and Linux installers, publishes the release (the notes appear in the app as "What's new"), and installed copies offer the update on their next check.
 
 The signing key lives in `~/.tauri/` and in the repo's Actions secrets. **Back up `~/.tauri/beadboard.key` and its password.** Without them, installed apps can never accept another update and would need a manual reinstall.
 
