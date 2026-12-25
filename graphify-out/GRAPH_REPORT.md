@@ -1,17 +1,17 @@
 # Graph Report - jess-gift  (2026-12-25)
 
 ## Corpus Check
-- 27 files · ~27,201 words
+- 28 files · ~27,703 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 6 file(s) not represented in the graph (top: (none) 3, .icns 1, .ico 1)
 
 ## Summary
-- 501 nodes · 1070 edges · 25 communities (20 shown, 5 thin omitted)
-- Extraction: 91% EXTRACTED · 9% INFERRED · 0% AMBIGUOUS · INFERRED: 98 edges (avg confidence: 0.87)
+- 507 nodes · 1085 edges · 26 communities (21 shown, 5 thin omitted)
+- Extraction: 91% EXTRACTED · 9% INFERRED · 0% AMBIGUOUS · INFERRED: 99 edges (avg confidence: 0.87)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `9f7241b7`
+- Built from commit: `0909f44e`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -23,27 +23,28 @@
 - UI Controller & Canvas Events
 - release.mjs
 - Design Storage & Persistence
-- Palette & Color Dialog
+- render.js
 - Tauri Config
 - App shell (#app)
 - flush
 - App Menu & Shortcuts
-- openDesign
+- draw
 - Board & Type Switching
 - Test CI Workflow
 - board.js
 - home
 - Drawing Strokes & Undo
-- draw3D
+- syncUI
 - Tauri Capabilities
 - Rust Print Command
 - Beadboard
 - App Icon
+- applyBoard
 
 ## God Nodes (most connected - your core abstractions)
-1. `geom()` - 24 edges
-2. `initBracelet()` - 23 edges
-3. `initPalette()` - 19 edges
+1. `initBracelet()` - 24 edges
+2. `geom()` - 24 edges
+3. `initPalette()` - 20 edges
 4. `home()` - 18 edges
 5. `draw()` - 14 edges
 6. `openDesign()` - 14 edges
@@ -75,15 +76,15 @@
 - **Auto-update flow (check, banner, background download, restart)** — readme_auto_update, readme_signing_key, src_index_update_banner, src_index_update_pill, src_index_notes_dialog, src_updater [INFERRED 0.85]
 - **In-app update flow (banner, background download, restart, release notes)** — src_index_update_banner, src_index_update_pill, src_index_notes_dialog, readme_auto_update, readme_whats_new, readme_check_for_updates_menu [INFERRED 0.85]
 
-## Communities (25 total, 5 thin omitted)
+## Communities (26 total, 5 thin omitted)
 
 ### Community 0 - "Bracelet Builder"
-Cohesion: 0.07
-Nodes (53): Bracelet bead tray, Beadboard, palettes/bracelet.json (tray, wrist sizes, fit allowances), Bracelets feature, Fit allowances (snug / regular / loose), swatches(), closeDialogs(), DP (+45 more)
+Cohesion: 0.06
+Nodes (58): Bracelet bead tray, Beadboard, palettes/bracelet.json (tray, wrist sizes, fit allowances), Bracelets feature, Fit allowances (snug / regular / loose), swatches(), closeDialogs(), DP (+50 more)
 
 ### Community 1 - "initUpdater"
-Cohesion: 0.10
-Nodes (25): TAURI_SIGNING_PRIVATE_KEY, name, on, push, permissions, contents, tags, Automatic update checking (+17 more)
+Cohesion: 0.09
+Nodes (28): TAURI_SIGNING_PRIVATE_KEY, name, on, push, permissions, contents, tags, Automatic update checking (+20 more)
 
 ### Community 2 - "Release CI Workflow"
 Cohesion: 0.06
@@ -91,11 +92,11 @@ Nodes (39): needs, runs-on, steps, strategy, outputs, runs-on, steps, GH_TOKEN (
 
 ### Community 3 - "core.js"
 Cohesion: 0.06
-Nodes (73): clampView(), paint(), baseSamples(), beadsToFit(), boardCenter(), clamp(), clearColor(), dims() (+65 more)
+Nodes (58): averageBox(), baseSamples(), beadsToFit(), boardCenter(), clamp(), clearColor(), counts(), dims() (+50 more)
 
 ### Community 4 - "UI Controller & Canvas Events"
 Cohesion: 0.07
-Nodes (20): actions, ctx, cv, handTools, isoCtx, isoCv, knownMedia, knownParts (+12 more)
+Nodes (22): actions, cancelStroke(), ctx, cv, dropUndo(), handTools, isoCtx, isoCv (+14 more)
 
 ### Community 5 - "release.mjs"
 Cohesion: 0.09
@@ -105,29 +106,29 @@ Nodes (17): devDependencies, @tauri-apps/cli@^2, name, private, scripts, build, 
 Cohesion: 0.12
 Nodes (20): Backup file designs/<id>.bak, Where data lives (app-data folder), Design file designs/<id>.json, File > Export Design File, File > Revert to Saved, ensureDirs(), getDesign(), KINDS (+12 more)
 
-### Community 7 - "Palette & Color Dialog"
-Cohesion: 0.19
-Nodes (23): averageBox(), counts(), parseColor(), removeColor(), rgbToHex(), Add/Edit color dialog (#color-dlg), Color-pick canvas & loupe (#pick-canvas, #loupe), initPalette() (+15 more)
+### Community 7 - "render.js"
+Cohesion: 0.14
+Nodes (35): clampView(), paint(), luminance(), maxHeight(), stackable(), top(), colorAtLayer(), exportDesign() (+27 more)
 
 ### Community 8 - "Tauri Config"
 Cohesion: 0.09
 Nodes (22): app, security, windows, withGlobalTauri, build, frontendDist, bundle, active (+14 more)
 
 ### Community 9 - "App shell (#app)"
-Cohesion: 0.12
-Nodes (21): app.js (main script), App shell (#app), Editor canvas (#editor), Hidden file inputs (#photo-file, #import-file), Edit by hand tools (#hand-tools: pencil/stack/erase/fill/picker), Highlight chip (#hl-chip), Home button (#btn-home), Home screen (#home) (+13 more)
+Cohesion: 0.13
+Nodes (20): app.js (main script), App shell (#app), Editor canvas (#editor), Hidden file inputs (#photo-file, #import-file), Edit by hand tools (#hand-tools: pencil/stack/erase/fill/picker), Highlight chip (#hl-chip), Home button (#btn-home), Home screen (#home) (+12 more)
 
 ### Community 10 - "flush"
 Cohesion: 0.50
 Nodes (5): flush(), save(), status(), timeNow(), updater
 
 ### Community 11 - "App Menu & Shortcuts"
-Cohesion: 0.13
-Nodes (20): src/core.js logic tests, Develop workflow (npm install/dev/test), Local build (npm run build + signing env vars), Menu bar (#menubar), about(), actions, appMenu(), buildMenu() (+12 more)
+Cohesion: 0.15
+Nodes (17): Menu bar (#menubar), about(), actions, appMenu(), buildMenu(), fallbackMenu(), fullSpec(), handles (+9 more)
 
-### Community 12 - "openDesign"
-Cohesion: 0.20
-Nodes (18): applyBoard(), bracelet, canRotate(), changed(), draw(), endPlacing(), fit(), highlight() (+10 more)
+### Community 12 - "draw"
+Cohesion: 0.24
+Nodes (14): bracelet, changed(), draw(), draw3D(), endPlacing(), fit(), loadPhoto(), openDesign() (+6 more)
 
 ### Community 13 - "Board & Type Switching"
 Cohesion: 0.24
@@ -139,43 +140,47 @@ Nodes (13): jobs, test, name, on, pull_request, push, branches, run (+5 more)
 
 ### Community 15 - "board.js"
 Cohesion: 0.14
-Nodes (16): mediumRows(), cards(), normalize(), card(), initSetup(), render(), legoFits(), SAMPLE (+8 more)
+Nodes (17): mediumRows(), cards(), normalize(), card(), initSetup(), render(), legoFits(), SAMPLE (+9 more)
 
 ### Community 16 - "home"
-Cohesion: 0.18
-Nodes (13): check(), choose(), closeDialogs(), create(), el(), fail(), home(), keepImage() (+5 more)
+Cohesion: 0.20
+Nodes (12): check(), choose(), closeDialogs(), create(), el(), fail(), home(), keepImage() (+4 more)
 
 ### Community 17 - "Drawing Strokes & Undo"
-Cohesion: 0.21
-Nodes (12): applyAt(), cancelStroke(), dropUndo(), endStroke(), instant(), lift(), pushUndo(), setTool() (+4 more)
+Cohesion: 0.24
+Nodes (12): applyAt(), endStroke(), instant(), lift(), pushUndo(), setTool(), snap(), startStroke() (+4 more)
 
-### Community 18 - "draw3D"
-Cohesion: 0.33
-Nodes (7): applyTheme(), draw3D(), paint3D(), resized, retheme(), stacked(), readTheme()
+### Community 18 - "syncUI"
+Cohesion: 0.29
+Nodes (7): applyTheme(), canRotate(), highlight(), retheme(), showPhotoVis(), syncUI(), readTheme()
 
 ### Community 19 - "Tauri Capabilities"
 Cohesion: 0.33
 Nodes (5): description, identifier, permissions, $schema, windows
 
+### Community 25 - "applyBoard"
+Cohesion: 0.40
+Nodes (6): applyBoard(), preview(), reframe(), startPlacing(), zoomAt(), coverFit()
+
 ## Knowledge Gaps
 - **9 isolated node(s):** `beadboard`, `Bracelet strand canvas (#br-line)`, `Bracelet 3D loop canvas (#br-loop)`, `Three-way choice dialog (#choice-dlg: Cancel / Change a copy / Change it)`, `Pan tool & Fit button (data-tool=hand, #btn-fit)` (+4 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 148 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 150 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **5 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Automatic update checking` connect `initUpdater` to `Bracelet Builder`?**
-  _High betweenness centrality (0.218) - this node is a cross-community bridge._
+  _High betweenness centrality (0.216) - this node is a cross-community bridge._
 - **Are the 5 inferred relationships involving `initBracelet()` (e.g. with `fitSettings()` and `homeRows()`) actually correct?**
   _`initBracelet()` has 5 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `beadboard`, `Bracelet strand canvas (#br-line)`, `Bracelet 3D loop canvas (#br-loop)` to the rest of the system?**
   _9 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Bracelet Builder` be split into smaller, more focused modules?**
-  _Cohesion score 0.07199032062915911 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.06349206349206349 - nodes in this community are weakly interconnected._
 - **Why does `initUpdater()` connect `initUpdater` to `UI Controller & Canvas Events`?**
-  _High betweenness centrality (0.216) - this node is a cross-community bridge._
+  _High betweenness centrality (0.215) - this node is a cross-community bridge._
 - **Are the 3 inferred relationships involving `initPalette()` (e.g. with `open()` and `render()`) actually correct?**
   _`initPalette()` has 3 INFERRED edges - model-reasoned connections that need verification._
 - **Should `initUpdater` be split into smaller, more focused modules?**
-  _Cohesion score 0.09852216748768473 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.08669354838709678 - nodes in this community are weakly interconnected._

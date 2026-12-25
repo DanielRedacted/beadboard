@@ -9,6 +9,7 @@ import * as store from './store.js';
 import { swatch } from './palette.js';
 import { card } from './board.js';
 import { popupMenu } from './menu.js';
+import { ownTouch } from './touch.js';
 
 const $ = s => document.querySelector(s);
 const TAU = 2 * Math.PI;
@@ -436,6 +437,9 @@ export function initBracelet(app) {
   });
   for (const t of ['pointerup', 'pointercancel']) loopCv.addEventListener(t, () => { spin = null; });
   loopCv.addEventListener('contextmenu', e => e.preventDefault());
+
+  ownTouch(lineCv);
+  ownTouch(loopCv);
 
   const resized = new ResizeObserver(() => { if (app.design) app.redraw(); });
   resized.observe($('#br-loop-wrap'));

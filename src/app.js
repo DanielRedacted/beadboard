@@ -12,6 +12,7 @@ import { initPalette, swatch } from './palette.js';
 import { initSetup, card, sample, sizeLabel, legoFits } from './board.js';
 import { buildMenu, syncMenu, matchShortcut, popupMenu, run, MAC } from './menu.js';
 import { initUpdater } from './updater.js';
+import { ownTouch, watchTouch } from './touch.js';
 
 const $ = s => document.querySelector(s);
 const cv = $('#editor'), ctx = cv.getContext('2d');
@@ -113,7 +114,9 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', retheme);
 // ---------- touch mode: follows the pointer actually being used ----------
 const setTouch = on => { if (document.body.classList.contains('touch') !== on) document.body.classList.toggle('touch', on); };
 setTouch(matchMedia('(pointer: coarse)').matches);
-addEventListener('pointerdown', e => setTouch(e.pointerType === 'touch'), true);
+watchTouch(setTouch);
+// WebKitGTK (Linux/ChromeOS) pinch-zooms the whole window, controls and all. Only the board zooms (ownTouch below).
+for (const t of ['touchstart', 'touchmove']) addEventListener(t, e => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false });
 
 // ---------- drawing ----------
 let frame = 0, isoFrame = 0;
@@ -778,6 +781,7 @@ const toGrid = (p, v = view) => ({ x: (p.x - v.ox) / v.s, y: (p.y - v.oy) / v.s 
 const two = () => { const [a, b] = [...pointers.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, m: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } }; };
 
 cv.addEventListener('contextmenu', e => e.preventDefault());
+ownTouch(cv); // on Linux/ChromeOS a finger drag would otherwise scroll, so a stroke also panned the board
 cv.addEventListener('pointerdown', e => {
   if (!design) return;
   if (e.pointerType === 'pen') penDown = true;
@@ -841,7 +845,7 @@ cv.addEventListener('pointerup', lift);
 cv.addEventListener('pointercancel', lift);
 cv.addEventListener('wheel', e => {
   e.preventDefault();
-  if (!design) return;
+  if (!design || pointers.size) return; // scroll that arrives mid-stroke (touchpad, synthesized touch scroll) never moves the board
   const p = pos(e);
   if (e.ctrlKey || e.metaKey) zoomAt(p, Math.exp(-e.deltaY * 0.01)); // trackpad pinch arrives as ctrl+wheel
   else if (placing) zoomAt(p, Math.exp(-e.deltaY * 0.002));

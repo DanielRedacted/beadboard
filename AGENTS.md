@@ -31,7 +31,7 @@ Exit codes: 0 means an answer, 3 means the name is ambiguous (candidates are lis
 
 | Community | Main files |
 |---|---|
-| UI Controller & Canvas Events | `src/app.js`: state, actions, pointer/touch input |
+| UI Controller & Canvas Events | `src/app.js`: state, actions, pointer/touch input; `src/touch.js`: touchscreen adapter for Linux/ChromeOS |
 | Home Screen | `src/app.js`: `home()`, `mediumRows()`, My designs / My images / templates |
 | Board & Type Switching | `src/app.js`: `setType()`, `setBoard()`, `applyBoard()`, design stash |
 | Design Open & Sync | `src/app.js`: `openDesign()`, `normalize()`, `syncUI()`, autosave |
@@ -86,6 +86,7 @@ A local `npm run build` needs the updater signing key in the environment; see RE
 
 - All actions live in native menus (`src/menu.js` spec). The window title is the design name and the only place it shows; rename with File > Rename… or a design card's menu. The app name appears only in the OS app menu.
 - Windows has no app menu, so there the title bar reads "Beadboard" on the home screen and native dialogs carry the name (`APP` in `src/store.js`). Shortcut keys on Windows are handled in `src/app.js` as well as by the native menu, because the webview can swallow menu accelerators; `run()` in `src/menu.js` drops the second delivery of one press. Tooltips in `src/index.html` are written with Mac key names and rewritten to Ctrl at startup.
+- Linux builds exist for ChromeOS (Jess's Chromebook). There, ChromeOS files appear inside Linux under `/mnt/chromeos/MyFiles` only after "Share with Linux", so file dialogs start there (`START` in `src/store.js`). Install is from the Terminal (`sudo apt install ./Beadboard*.deb`); ChromeOS no longer installs .deb files from Files, and Debian 11 containers are too old (no WebKitGTK 4.1). WebKitGTK before 2.52 (Debian 12 ships 2.50) sends no pointer events for touchscreen fingers: it scrolls on a drag, zooms the whole window on a pinch and turns a tap into a mouse click. Every canvas with its own gestures therefore calls `ownTouch()` (`src/touch.js`), which blocks the engine's gestures and replays fingers as pointer events when the engine doesn't send them; `src/app.js` also blocks two-finger touches window-wide so only the board zooms. A new gesture canvas needs `ownTouch()` too. Test touch changes in both modes (hide trusted touch pointer events to imitate 2.50).
 - In interface text, the picture a design is made from is always an "image" (Upload image, My images, Reposition image). "Photo" is used only for a photo of her beads in the color dialog, and for iPhone HEIC photos.
 - The window may open smaller than its configured size: `preventOverflow` in `tauri.conf.json` keeps it inside the screen, which matters on Windows laptops at 150% scaling (about 1280 × 620 usable). Dialog buttons are sticky so they stay in view when a dialog has to scroll at that height.
 - Icons are inline SVGs in one style (24 viewBox, 1.8 stroke), never text glyphs or emoji. Section labels are sentence case. A piece whose color is close to the window background gets an outline (`drawCells()`), so white beads show on the light theme and in printed templates.

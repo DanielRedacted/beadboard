@@ -8,6 +8,7 @@
 const T = window.__TAURI__;
 const RELEASES = 'https://github.com/DanielRedacted/beadboard/releases/latest';
 const WINDOWS = /Windows/i.test(navigator.userAgent);
+const LINUX = /Linux/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent); // ChromeOS's Linux, installed from a .deb
 const $ = s => document.querySelector(s);
 
 export const openReleases = () => (T?.opener ? T.opener.openUrl(RELEASES) : window.open(RELEASES, '_blank'));
@@ -43,7 +44,10 @@ export function initUpdater({ flush, tell }) {
     state = 'offered'; // the same update can be retried
     pill.hidden = true;
     // Typical cause on macOS: the app is running from the disk image or another read-only place.
-    text.textContent = `The update couldn't be installed (${e?.message || e}). Make sure Beadboard is in your Applications folder, or download it from GitHub.`;
+    const hint = WINDOWS ? 'Download it from GitHub instead.'
+      : LINUX ? 'Download it from GitHub and install it from the Terminal, as the first time.'
+      : 'Make sure Beadboard is in your Applications folder, or download it from GitHub.';
+    text.textContent = `The update couldn't be installed (${e?.message || e}). ${hint}`;
     bannerButtons('failed');
     $('#update-now').hidden = false;
     $('#update-now').textContent = 'Try again';

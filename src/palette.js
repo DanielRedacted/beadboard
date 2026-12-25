@@ -8,6 +8,7 @@ import { counts, parseColor, rgbToHex, averageBox, removeColor } from './core.js
 import * as store from './store.js';
 import { imageFromUrl, loadImageFile } from './photo.js';
 import { cellStyle } from './render.js';
+import { ownTouch } from './touch.js';
 
 const $ = s => document.querySelector(s);
 const same = (a, b) => a.hex === b.hex && a.name === b.name;
@@ -146,6 +147,7 @@ export function initPalette(app) {
   };
   pick.onpointermove = e => picking && sampleAt(e);
   pick.onpointerup = pick.onpointercancel = () => { picking = false; loupe.hidden = true; };
+  ownTouch(pick);
 
   form.onsubmit = async e => {
     e.preventDefault();

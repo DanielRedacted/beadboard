@@ -4,6 +4,8 @@ const T = window.__TAURI__;
 const BASE = T && { baseDir: T.fs.BaseDirectory.AppData };
 export const native = !!T;
 const APP = /Mac/.test(navigator.platform || navigator.userAgent) ? '' : 'Beadboard'; // macOS names the app in its menu bar; elsewhere the title bar has to
+// ponytail: Linux means ChromeOS here. Its files appear in Linux under /mnt/chromeos/MyFiles once shared; plain Linux just ignores the missing folder.
+const START = /Linux/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent) ? '/mnt/chromeos/MyFiles' : undefined;
 
 async function writeAtomic(path, text) {
   // Write-then-rename so a crash mid-save never leaves a half-written file.
@@ -112,7 +114,7 @@ const MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'im
 export async function pickFile(kind) {
   const k = KINDS[kind];
   if (T) {
-    const path = await T.dialog.open({ multiple: false, filters: [{ name: k.name, extensions: k.ext }] });
+    const path = await T.dialog.open({ multiple: false, defaultPath: START, filters: [{ name: k.name, extensions: k.ext }] });
     if (!path) return null;
     const name = path.split(/[\\/]/).pop(), ext = name.split('.').pop().toLowerCase();
     return new File([await T.fs.readFile(path)], name, { type: MIME[ext] || '' });
@@ -140,12 +142,12 @@ export async function saveFiles(files, filterName, ext) {
   }
   const write = (path, data) => (typeof data === 'string' ? T.fs.writeTextFile(path, data) : T.fs.writeFile(path, data));
   if (files.length === 1) {
-    const path = await T.dialog.save({ defaultPath: files[0].name, filters: [{ name: filterName, extensions: [ext] }] });
+    const path = await T.dialog.save({ defaultPath: START ? `${START}/Downloads/${files[0].name}` : files[0].name, filters: [{ name: filterName, extensions: [ext] }] });
     if (!path) return false;
     await write(path, files[0].data);
     return true;
   }
-  const dir = await T.dialog.open({ directory: true, title: `Choose a folder for ${files.length} files` });
+  const dir = await T.dialog.open({ directory: true, defaultPath: START, title: `Choose a folder for ${files.length} files` });
   if (!dir) return false;
   const sep = dir.includes('\\') ? '\\' : '/';
   for (const f of files) await write(dir + sep + f.name, f.data);
