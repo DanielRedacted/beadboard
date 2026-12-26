@@ -24,9 +24,9 @@
     "semantic_hash": ""
   },
   "package.json": {
-    "mtime": 1798233310.4158916,
-    "seen": 1798238439.96335,
-    "ast_hash": "bad78f13b59e88b562d34d0958034fc3",
+    "mtime": 1798239564.7796955,
+    "seen": 1798246725.651428,
+    "ast_hash": "75f458614f4643e6b0ad06936cb9fcfd",
     "semantic_hash": ""
   },
   "scripts/release.mjs": {
@@ -36,9 +36,9 @@
     "semantic_hash": "5840d24228214d12f1c72fc89c52cc6d"
   },
   "src-tauri/Cargo.toml": {
-    "mtime": 1798233310.4168582,
-    "seen": 1798238439.9633532,
-    "ast_hash": "eca4b7292c87d4b831f8b3ab11cac120",
+    "mtime": 1798246698.2976143,
+    "seen": 1798246725.6514308,
+    "ast_hash": "44b8e82cd762c27669431af005bee50c",
     "semantic_hash": ""
   },
   "src-tauri/build.rs": {
@@ -54,10 +54,10 @@
     "semantic_hash": "1e25af9cbc8f6b28fbc87379a23f9dac"
   },
   "src-tauri/src/lib.rs": {
-    "mtime": 1794076542.1157513,
-    "seen": 1794077870.298487,
-    "ast_hash": "d79bd3a18fa65b7cc24bde8d40658a4a",
-    "semantic_hash": "d79bd3a18fa65b7cc24bde8d40658a4a"
+    "mtime": 1798246697.7959886,
+    "seen": 1798246725.651435,
+    "ast_hash": "e5c802bc7ab88095e9fd396f68afe8fd",
+    "semantic_hash": ""
   },
   "src-tauri/src/main.rs": {
     "mtime": 1794068326.9053192,
@@ -66,9 +66,9 @@
     "semantic_hash": "30dc5b6f13e335c00ea6cbc56e3ee7bd"
   },
   "src-tauri/tauri.conf.json": {
-    "mtime": 1798233310.4156203,
-    "seen": 1798238439.9633589,
-    "ast_hash": "ad608396f6df85244825eace97ba0f92",
+    "mtime": 1798239564.7793975,
+    "seen": 1798246725.651437,
+    "ast_hash": "13a9baf1854b1402ed7ce8a7c2ec4284",
     "semantic_hash": ""
   },
   "src/app.js": {
@@ -138,9 +138,9 @@
     "semantic_hash": ""
   },
   "src/store.js": {
-    "mtime": 1798238419.3289623,
-    "seen": 1798238439.963373,
-    "ast_hash": "54819fe9dd1ed8279e529b40947fa9e8",
+    "mtime": 1798246711.7184942,
+    "seen": 1798246725.6514518,
+    "ast_hash": "238f1a6a614231b117212c25f294259f",
     "semantic_hash": ""
   },
   "src/updater.js": {
@@ -264,9 +264,9 @@
     "semantic_hash": ""
   },
   "package-lock.json": {
-    "mtime": 1798233310.4163966,
-    "seen": 1798238439.963393,
-    "ast_hash": "09f482f4d146319fb2fd4c92eae9ab97",
+    "mtime": 1798239564.7800205,
+    "seen": 1798246725.651474,
+    "ast_hash": "11df704b3fc46f14ec089b831b5b069e",
     "semantic_hash": ""
   }
 }

@@ -104,8 +104,8 @@ export async function deleteImage(id) {
 }
 
 const KINDS = {
-  image: { name: 'Images', ext: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'heic', 'heif'], input: '#photo-file' },
-  design: { name: 'Beadboard design', ext: ['json'], input: '#import-file' },
+  image: { name: 'Images', title: 'Upload image', ext: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'heic', 'heif'], input: '#photo-file' },
+  design: { name: 'Beadboard design', title: 'Import design file', ext: ['json'], input: '#import-file' },
 };
 const MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', bmp: 'image/bmp', heic: 'image/heic', heif: 'image/heif', json: 'application/json' };
 
@@ -114,7 +114,10 @@ const MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'im
 export async function pickFile(kind) {
   const k = KINDS[kind];
   if (T) {
-    const path = await T.dialog.open({ multiple: false, defaultPath: START, filters: [{ name: k.name, extensions: k.ext }] });
+    let path;
+    // On a Chromebook, ChromeOS's own Files picker (null = cancelled). It throws elsewhere, and then the Linux picker opens.
+    if (START) path = await T.core.invoke('cros_pick_file', { title: k.title, extensions: `${k.ext.join(',')}:${k.name}` }).catch(() => undefined);
+    if (path === undefined) path = await T.dialog.open({ multiple: false, defaultPath: START, filters: [{ name: k.name, extensions: k.ext }] });
     if (!path) return null;
     const name = path.split(/[\\/]/).pop(), ext = name.split('.').pop().toLowerCase();
     return new File([await T.fs.readFile(path)], name, { type: MIME[ext] || '' });
